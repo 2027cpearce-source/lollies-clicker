@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Lollies Clicker</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #ffccf2;
+      font-family: Arial, sans-serif;
+    }
+
+    #topBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: #ffe6f7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      z-index: 10;
+    }
+
+    #money {
+      font-size: 24px;
+      font-weight: bold;
+      color: #d4006e;
+    }
+
+    #shopToggle {
+      padding: 8px 16px;
+      background: #ff66b3;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    #shopToggle:hover {
+      background: #ff338f;
+    }
+
+    #shop {
+      position: fixed;
+      top: 60px;
+      right: 0;
+      width: 260px;
+      bottom: 0;
+      background: #fff0fa;
+      box-shadow: -2px 0 5px rgba(0,0,0,0.2);
+      padding: 10px;
+      box-sizing: border-box;
+      overflow-y: auto;
+      z-index: 9;
+      display: none;
+    }
+
+    .shop-item {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .shop-item h3 {
+      margin: 0 0 5px 0;
+      font-size: 18px;
+      color: #c00072;
+    }
+
+    .shop-item p {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+    }
+
+    .shop-item button {
+      padding: 6px 12px;
+      background: #ff66b3;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .shop-item button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    #game {
+      position: absolute;
+      top: 60px;
+      left: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="topBar">
+    <div id="money">Lollies: 0</div>
+    <button id="shopToggle">Shop</button>
+  </div>
+
+  <div id="shop">
+    <h2>🍭 Lollies Shop</h2>
+
+    <div class="shop-item">
+      <h3>2 Lollies per Click</h3>
+      <p>Cost: <span id="cost-double">50</span></p>
+      <button id="buy-double">Buy</button>
+    </div>
+
+    <div class="shop-item">
+      <h3>3 Lollies per Click</h3>
+      <p>Cost: <span id="cost-triple">200</span></p>
+      <button id="buy-triple">Buy</button>
+    </div>
+
+    <div class="shop-item">
+      <h3>Auto Clicker</h3>
+      <p>Cost: <span id="cost-auto">100</span></p>
+      <button id="buy-auto">Buy</button>
+    </div>
+
+    <div class="shop-item">
+      <h3>More Clicks per Second</h3>
+      <p>Cost: <span id="cost-cps">150</span></p>
+      <button id="buy-cps">Buy</button>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight - 60;
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    let lolliesMoney = 0;
+    let clickValue = 1;
+    let autoClicksPerSecond = 0;
+    let autoInterval = null;
+
+    let hasDouble = false;
+    let hasTriple = false;
+
+    const costDouble = 50;
+    const costTriple = 200;
+    let costAuto = 100;
+    let costCps = 150;
+
+    const moneyEl = document.getElementById("money");
+    const shopToggle = document.getElementById("shopToggle");
+    const shopEl = document.getElementById("shop");
+
+    const buyDoubleBtn = document.getElementById("buy-double");
+    const buyTripleBtn = document.getElementById("buy-triple");
+    const buyAutoBtn = document.getElementById("buy-auto");
+    const buyCpsBtn = document.getElementById("buy-cps");
+
+    let lollies = [];
+
+    function updateMoneyText() {
+      moneyEl.textContent = "Lollies: " + Math.floor(lolliesMoney);
+    }
+
+    function addLollies(amount) {
+      lolliesMoney += amount;
+      updateMoneyText();
+    }
+
+    function spawnLolly(x, y) {
+      lollies.push({
+        x,
+        y,
+        radius: 20,
+        color: randomCandyColor(),
+        speedY: 2 + Math.random() * 3,
+        opacity: 1
+      });
+    }
+
+    function randomCandyColor() {
+      const colors = ["#ff3399", "#ff9933", "#66ccff", "#99ff66", "#ff66cc"];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      addLollies(clickValue);
+      spawnLolly(x, y);
+    });
+
+    shopToggle.addEventListener("click", () => {
+      shopEl.style.display = shopEl.style.display === "none" ? "block" : "none";
+    });
+
+    buyDoubleBtn.addEventListener("click", () => {
+      if (!hasDouble && lolliesMoney >= costDouble) {
+        lolliesMoney -= costDouble;
+        clickValue = 2;
+        hasDouble = true;
+        updateMoneyText();
+        buyDoubleBtn.disabled = true;
+      }
+    });
+
+    buyTripleBtn.addEventListener("click", () => {
+      if (!hasTriple && hasDouble && lolliesMoney >= costTriple) {
+        lolliesMoney -= costTriple;
+        clickValue = 3;
+        hasTriple = true;
+        updateMoneyText();
+        buyTripleBtn.disabled = true;
+      }
+    });
+
+    buyAutoBtn.addEventListener("click", () => {
+      if (lolliesMoney >= costAuto) {
+        lolliesMoney -= costAuto;
+        updateMoneyText();
+        autoClicksPerSecond += 1;
+        costAuto = Math.floor(costAuto * 1.5);
+        document.getElementById("cost-auto").textContent = costAuto;
+        startAutoClicker();
+      }
+    });
+
+    buyCpsBtn.addEventListener("click", () => {
+      if (lolliesMoney >= costCps) {
+        lolliesMoney -= costCps;
+        updateMoneyText();
+        autoClicksPerSecond += 1;
+        costCps = Math.floor(costCps * 1.6);
+        document.getElementById("cost-cps").textContent = costCps;
+        startAutoClicker();
+      }
+    });
+
+    function startAutoClicker() {
+      if (autoInterval) clearInterval(autoInterval);
+      autoInterval = setInterval(() => {
+        const amount = clickValue * autoClicksPerSecond;
+        addLollies(amount);
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * canvas.height;
+        spawnLolly(x, y);
+      }, 1000);
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      lollies.forEach((lolly, i) => {
+        lolly.y += lolly.speedY;
+        lolly.opacity -= 0.01;
+
+        ctx.globalAlpha = lolly.opacity;
+        ctx.beginPath();
+        ctx.arc(lolly.x, lolly.y, lolly.radius, 0, Math.PI * 2);
+        ctx.fillStyle = lolly.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        if (lolly.opacity <= 0) {
+          lollies.splice(i, 1);
+        }
+      });
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
